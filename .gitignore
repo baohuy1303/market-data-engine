@@ -1,0 +1,11 @@
+# Build output
+/build*/
+
+# Market data files (several GB each)
+*.itch
+*.NASDAQ_ITCH50
+*.NASDAQ_ITCH50.gz
+
+# Editor settings
+.vscode/
+.idea/

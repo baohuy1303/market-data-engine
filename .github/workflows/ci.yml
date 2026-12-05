@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+      - name: Test
+        run: ./build/mde_tests
+
+  thread-sanitizer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev
+      # GCC's ThreadSanitizer can't start when the kernel randomizes addresses with 32 bits.
+      - name: Let ThreadSanitizer start
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+      - name: Build
+        run: |
+          cmake -S . -B build-tsan -DMDE_TSAN=ON
+          cmake --build build-tsan -j
+      - name: Test
+        run: ./build-tsan/mde_tests
