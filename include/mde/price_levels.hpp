@@ -1,11 +1,11 @@
 #pragma once
 
-// Price levels: the total shares resting at each price, one container per side of a book.
+// Price levels: the total shares resting at each price, one container per book side.
 //
-//   MapSide     a std::map per side. Simple, but every level is its own heap node, so each
-//               update walks a tree of nodes scattered across memory.
-//   LadderSide  an array with one slot per cent around the best price, so finding a level
-//               is arithmetic instead of a search. This is what the engine uses.
+//   MapSide     a std::map. Simple, but each level is a separate heap node, so updates
+//               walk a tree scattered across memory.
+//   LadderSide  an array with one slot per cent around the best price, so finding a
+//               level is arithmetic, not a search. This is what the engine uses.
 //
 // Both have the same interface, so a book can use either one.
 
@@ -33,8 +33,8 @@ class MapSide {
 public:
     void add(std::uint32_t price, std::uint64_t shares) { levels_[price] += shares; }
 
-    // Takes shares off a level and drops the level when it reaches zero. Returns false if the
-    // level is missing, or holds fewer shares than asked (the level is dropped then too).
+    // Takes shares off a level, dropping it at zero. Returns false if the level is
+    // missing or has fewer shares than asked (it's dropped in that case too).
     [[nodiscard]] bool reduce(std::uint32_t price, std::uint64_t shares) {
         const auto it = levels_.find(price);
         if (it == levels_.end()) return false;
@@ -64,14 +64,13 @@ private:
     std::map<std::uint32_t, std::uint64_t, Better> levels_;  // begin() is the best price
 };
 
-// The price ladder. Most updates land within a few cents of the best price, so each side
-// keeps an array of 1,024 slots (one per cent, about $10 of prices) around it. A level's slot
-// is (price - window start) / 1 cent: no search. A bitmap of the filled slots finds the next
+// The price ladder. Most updates land near the best price, so each side keeps a window
+// of 1,024 one-cent slots (about $10) around it. A level's slot is
+// (price - window start) / 1 cent: no search. A bitmap of filled slots finds the next
 // best level when the best one empties.
 //
-// Prices outside the window, or in fractions of a cent (stocks under $1 can trade that way),
-// go to a small std::map beside it. When a new best price lands outside the window, the
-// window moves so that price sits in its middle.
+// Prices outside the window, or not a whole cent (possible under $1), go to a small
+// std::map. If a new best price lands outside the window, the window re-centers on it.
 template <class Better>
 class LadderSide {
 public:
@@ -222,8 +221,8 @@ private:
         if (was_best && !outside_.empty()) outside_best_ = outside_.begin()->first;
     }
 
-    // Moves the window so `center` (a whole-cent price) sits in its middle: every level in the
-    // window goes to the outside map, then the ones that fit the new window come back. Rare.
+    // Re-centers the window on `center` (a whole-cent price): move every level to the
+    // outside map, then move back the ones that fit. Rare.
     void recenter(std::uint32_t center) {
         if (!window_) {
             window_ = std::make_unique<Window>();
@@ -278,8 +277,8 @@ struct LadderLevels {
     using Asks = LadderSide<std::less<>>;
 };
 
-// One stock's book: the total shares at each price on each side. ITCH sends every order
-// (market by order); the book keeps the per-price totals traders read (market by price).
+// One stock's book: total shares at each price on each side. ITCH sends individual
+// orders (market by order); the book keeps per-price totals (market by price).
 template <class Levels>
 class BasicBook {
 public:

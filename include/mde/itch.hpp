@@ -74,10 +74,9 @@ struct OrderDelete { Header h; std::uint64_t order_ref; };
 struct OrderReplace { Header h; std::uint64_t original_ref; std::uint64_t new_ref; std::uint32_t shares; std::uint32_t price; };
 struct Trade { Header h; std::uint64_t order_ref; char side; std::uint32_t shares; Symbol stock; std::uint32_t price; std::uint64_t match_number; };
 
-// Decoders take a pointer to the message's first byte (its type). The caller has
-// already checked the length. Fields are read one by one at their spec offsets, never
-// by casting the buffer to a struct: that would be undefined behavior, ignore padding,
-// and read the integers in the wrong byte order.
+// Decoders take a pointer to the message's type byte; the caller has already checked
+// the length. Fields are read one at a time at their spec offsets. Casting the buffer
+// to a struct would be undefined behavior and get padding and byte order wrong.
 
 inline Header decode_header(const std::uint8_t* p) noexcept {
     return {static_cast<char>(p[0]), read_be16(p + 1), read_be16(p + 3), read_be48(p + 5)};

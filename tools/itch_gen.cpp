@@ -1,9 +1,8 @@
 // Synthetic ITCH 5.0 generator.
 //
-// Writes a file in Nasdaq's ITCH 5.0 format ([2-byte length][message] records) with a
-// message mix close to a real trading day: every execute, cancel, delete and replace
-// refers to a live order, bids stay below each stock's mid and asks above it, and
-// timestamps run from 3:00 am to 8:05 pm. Use it when real sample data isn't available.
+// Writes a fake ITCH 5.0 file shaped like a real trading day, for when real data isn't
+// available. Every execute, cancel, delete and replace refers to a live order, bids
+// stay below each stock's mid and asks above it, and timestamps run 3:00 am to 8:05 pm.
 // It is NOT real market data.
 //
 // Usage: itch_gen --out FILE [--messages N] [--symbols S] [--seed X] [--live L]

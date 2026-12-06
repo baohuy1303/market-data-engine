@@ -13,10 +13,10 @@
 
 namespace mde::mold {
 
-// MoldUDP64 downstream packet, the framing Nasdaq uses to send ITCH over UDP:
+// MoldUDP64 packet, the framing Nasdaq uses to send ITCH over UDP:
 //   session (10 bytes) | sequence number (8) | message count (2) | count x [length (2) | message]
-// The sequence number is the number of the packet's first message, so a receiver can
-// tell exactly how many messages it missed when a packet goes missing.
+// The sequence number belongs to the packet's first message, so a receiver can tell
+// how many messages it missed.
 inline constexpr std::size_t kHeaderLen = 20;
 inline constexpr std::uint16_t kHeartbeat = 0;           // no messages; seq = next sequence to be sent
 inline constexpr std::uint16_t kEndOfSession = 0xFFFF;  // no messages; seq = next sequence, then stop
@@ -113,8 +113,8 @@ public:
         return skip;
     }
 
-    // Heartbeat or end of session: seq is the next sequence number the sender will use,
-    // which also reveals a gap at the very end of the stream.
+    // Heartbeat or end of session: seq is the sender's next sequence number,
+    // so this also catches a gap at the end of the stream.
     void on_next_seq(std::uint64_t next_seq) { note_next(next_seq); }
 
     std::uint64_t expected() const { return expected_; }

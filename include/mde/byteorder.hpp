@@ -4,9 +4,9 @@
 
 namespace mde {
 
-// ITCH and MoldUDP64 send every integer big-endian: most significant byte first.
-// Reading byte by byte with shifts works on any CPU and at any alignment, and at -O2
-// the compiler turns each reader into a single load plus a byte-swap instruction.
+// ITCH and MoldUDP64 integers are big-endian (most significant byte first).
+// Reading byte by byte works at any alignment, and the compiler turns it into one
+// load plus a byte swap.
 
 inline std::uint16_t read_be16(const std::uint8_t* p) noexcept {
     return static_cast<std::uint16_t>((p[0] << 8) | p[1]);

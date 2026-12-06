@@ -9,9 +9,8 @@
 
 namespace mde::itch {
 
-// Writers for the message types the generator and the tests need. Each one writes
-// at the spec offsets and returns the number of bytes written, which always equals
-// message_length(type).
+// Writers for the message types the generator and tests need. Each returns the
+// number of bytes written, which always equals message_length(type).
 
 inline void encode_header(std::uint8_t* p, char type, std::uint16_t locate, std::uint64_t timestamp,
                           std::uint16_t tracking = 0) noexcept {

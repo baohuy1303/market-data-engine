@@ -83,8 +83,8 @@ void BasicOrderBookSet<Index, Levels>::replace(std::uint64_t old_ref, std::uint6
         ++errors_.unknown_ref;
         return;
     }
-    // A replace is a delete plus an add: new reference number, price and size, same stock and
-    // side. The order also loses its place in the queue at its price.
+    // A replace is a delete plus an add: new ref, price and size, same stock and side.
+    // The order loses its place in the queue.
     const OrderRecord old = orders_.record(h);
     take_shares(h, old.shares);
     add(old.locate, new_ref, old.side, shares, price);

@@ -1,14 +1,13 @@
 #pragma once
 
-// The two-thread pipeline. A receiving thread hands whole MoldUDP64 packets to a book thread
-// through a queue; the book thread applies them and times each one.
+// The two-thread pipeline: a receive thread passes whole MoldUDP64 packets through a
+// queue to a book thread, which applies them and times each one.
 //
 //   receive thread --(Packet)--> queue --> book thread: apply messages, record latency
 //
-// Latency per packet = time the book thread finished the packet's last message, minus the
-// time the packet arrived. "Arrived" is the kernel's receive timestamp on the network path
-// and the scheduled send time on the in-process path, so time spent waiting behind other
-// packets (in the socket buffer or in the queue) is always counted.
+// Latency = when the book thread finished the packet - when the packet arrived.
+// "Arrived" is the kernel's receive timestamp (network) or the scheduled send time
+// (in-process), so time spent waiting in a buffer or queue always counts.
 
 #include <cstddef>
 #include <cstdint>
@@ -28,8 +27,8 @@ namespace mde::pipe {
 inline constexpr std::size_t kMaxPacket = 1472;  // largest UDP payload on a 1500-byte MTU
 inline constexpr std::size_t kQueuePackets = 4096;
 
-// One packet on its way to the book thread. alignas(64) gives every slot whole cache lines,
-// so the producer writing one slot never shares a line with the consumer reading another.
+// One packet on its way to the book thread. alignas(64) gives each slot its own cache
+// lines, so the producer and consumer never share a line.
 struct alignas(kCacheLine) Packet {
     std::int64_t arrival_ns = 0;  // latency is measured from here
     std::uint32_t len = 0;        // bytes in `bytes`; 0 means "no more packets, stop"
@@ -70,11 +69,9 @@ public:
         }
     }
 
-    // Call right after apply(). The first `warmup` packets aren't timed: page faults and cold
-    // caches at the start would say more about startup than about the pipeline.
-    // A negative latency, or one over 10 seconds, means the two clocks disagreed (WSL2 does this
-    // now and then with kernel receive timestamps), not that a packet waited. Those are counted
-    // separately so they can't pose as the worst case.
+    // Call right after apply(). The first `warmup` packets aren't timed (startup costs
+    // would skew them). A latency below 0 or above 10 s means the clocks disagreed
+    // (WSL2 does this sometimes), so it's counted separately, not as the worst case.
     void record(std::int64_t arrival_ns, std::int64_t done_ns) {
         if (packets_++ < warmup_) return;
         const std::int64_t ns = done_ns - arrival_ns;
@@ -115,8 +112,8 @@ struct MutexChannel {
     void receive(Packet& p) { queue.pop(p); }
 };
 
-// Lock-free SPSC ring. An idle book thread spins on the queue instead of sleeping, so it sees
-// a new packet within a few hundred nanoseconds, at the cost of keeping one core busy.
+// Lock-free SPSC ring. An idle book thread spins instead of sleeping, so it picks up
+// a new packet within a few hundred ns, at the cost of a busy core.
 struct SpscChannel {
     static constexpr const char* kName = "lock-free SPSC ring, busy-spin";
     SpscQueue<Packet, kQueuePackets> queue;

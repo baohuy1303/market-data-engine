@@ -1,10 +1,9 @@
 // Replays a file through the two-thread pipeline, in one process, at a fixed packet rate and
 // measures tick-to-book latency for each way of handing packets from one thread to the other.
 //
-//   feed thread  packs the file into MoldUDP64 packets (like mold_pub) and releases one
-//                every 1/pps seconds. A packet's arrival time is its scheduled release time,
-//                so if the feed falls behind (queue full, thread descheduled), the delay
-//                still counts against the latency instead of quietly disappearing.
+//   feed thread  packs the file into MoldUDP64 packets and releases one every 1/pps s.
+//                Arrival time is the scheduled release time, so if the feed falls
+//                behind, that delay still counts toward latency.
 //   book thread  applies each packet to the books and records now - arrival.
 //
 // Modes, each a full replay that must build identical books:

@@ -5,8 +5,8 @@
 
 namespace mde {
 
-// Feeds decoded ITCH messages into the books. The file replay, the multicast receiver and
-// the benchmarks all use it, so every path builds books the same way.
+// Feeds decoded ITCH messages into the books. Every replay and benchmark uses it,
+// so they all build books the same way.
 template <class Books>
 struct BasicBookHandler : itch::NullHandler {
     explicit BasicBookHandler(Books& b) : books(b) {}

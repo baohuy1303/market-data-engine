@@ -9,8 +9,8 @@
 //   --pin       pin the network thread (or the single thread) to CPU A, the book thread to CPU B
 // Start it before mold_pub. It stops at the end-of-session packet, or after --idle-ms of silence.
 //
-// Latency starts at the kernel's receive timestamp (SO_TIMESTAMPNS), not when our code gets
-// the packet, so time a packet spends waiting in the socket buffer is counted too.
+// Latency starts at the kernel's receive timestamp (SO_TIMESTAMPNS), so time spent
+// waiting in the socket buffer counts too.
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -47,8 +47,8 @@ void die(const char* what) {
     std::exit(1);
 }
 
-// Datagrams the kernel threw away because our socket buffer was full. A lost packet
-// that we didn't drop on purpose shows up here, so every gap can be accounted for.
+// Datagrams the kernel dropped because our socket buffer was full. Any loss we didn't
+// cause on purpose shows up here.
 std::uint64_t kernel_udp_rcvbuf_errors() {
     std::ifstream in("/proc/net/snmp");
     std::string line, header;
@@ -108,8 +108,8 @@ struct NetStats {
     double seconds = 0;
 };
 
-// The network side: receive, check the sequence number, then hand each data packet to
-// `on_data`, which either applies it right here (single) or sends it to the book thread.
+// Network loop: receive, check the sequence number, then pass each data packet to
+// `on_data`, which applies it here (single) or sends it to the book thread.
 template <class OnData>
 NetStats network_loop(int fd, int idle_ms, mde::mold::GapTracker& gaps, OnData&& on_data) {
     NetStats s;

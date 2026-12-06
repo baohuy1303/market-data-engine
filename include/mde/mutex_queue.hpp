@@ -6,11 +6,10 @@
 
 namespace mde {
 
-// The textbook bounded queue: one mutex guards everything, and two condition variables let
-// a thread sleep until there's room (producer) or something to read (consumer).
-// Simple and correct for any number of threads. The cost is that a sleeping thread needs the
-// kernel to wake it up (a futex call and a trip through the scheduler), which takes
-// microseconds and varies a lot. That wake-up is the cost the SPSC ring avoids.
+// The textbook bounded queue: one mutex, plus two condition variables so threads can
+// sleep until there's room or data. Works for any number of threads. The downside: waking
+// a sleeping thread goes through the kernel, which takes microseconds and varies a lot.
+// The SPSC ring avoids that cost.
 template <class T, std::size_t N>
 class MutexQueue {
     static_assert(N >= 1);

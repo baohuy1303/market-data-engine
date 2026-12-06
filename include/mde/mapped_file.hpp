@@ -15,9 +15,8 @@
 
 namespace mde {
 
-// Maps a whole file into memory, read-only. The OS loads pages the first time they're
-// touched, so reading the file is just walking a pointer: nothing is copied into a
-// buffer of ours. RAII: the destructor unmaps, so the mapping can't leak.
+// Maps a whole file into memory, read-only. Pages load on first touch, so reading is
+// just walking a pointer, with no copying. The destructor unmaps it.
 class MappedFile {
 public:
     explicit MappedFile(const std::string& path) {
@@ -47,7 +46,7 @@ public:
 
     ~MappedFile() { release(); }
 
-    // A copy would make two objects unmap the same memory, so copying is banned.
+    // Not copyable: two copies would unmap the same memory.
     MappedFile(const MappedFile&) = delete;
     MappedFile& operator=(const MappedFile&) = delete;
 

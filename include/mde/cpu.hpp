@@ -10,8 +10,8 @@
 
 namespace mde {
 
-// One turn of a busy-wait loop. On x86 the pause instruction tells the core we're spinning:
-// it saves power and leaves room for a hyperthread sibling sharing the core.
+// One step of a busy-wait loop. On x86, `pause` saves power and helps a hyperthread
+// sibling on the same core.
 inline void cpu_relax() noexcept {
 #if defined(__x86_64__) || defined(__i386__)
     __builtin_ia32_pause();
@@ -22,9 +22,8 @@ inline void cpu_relax() noexcept {
 #endif
 }
 
-// Pins the calling thread to one CPU, so the scheduler can't move it to another core
-// (a move loses the warm cache and adds jitter). cpu < 0 means leave it to the scheduler.
-// Returns false if that CPU doesn't exist or isn't allowed.
+// Pins the calling thread to one CPU so it keeps a warm cache and less jitter.
+// cpu < 0 leaves it unpinned. Returns false if the CPU doesn't exist or isn't allowed.
 inline bool pin_this_thread(int cpu) noexcept {
     if (cpu < 0) return true;
     if (cpu >= CPU_SETSIZE) return false;
@@ -34,10 +33,9 @@ inline bool pin_this_thread(int cpu) noexcept {
     return pthread_setaffinity_np(pthread_self(), sizeof set, &set) == 0;
 }
 
-// Two CPUs on different physical cores for a producer and a consumer thread. CPU 0 often
-// handles interrupts, so skip it when there are enough CPUs. Linux numbers hyperthread
-// siblings either next to each other (2,3) or half the count apart (2,10); 2 and 4 are on
-// different cores either way.
+// Two CPUs on different physical cores, for a producer and a consumer thread.
+// Skips CPU 0 when possible (it often handles interrupts). 2 and 4 are on different
+// cores under both common hyperthread numberings.
 struct CpuPair {
     int first = -1;
     int second = -1;
@@ -61,9 +59,9 @@ inline CpuPair parse_cpu_pair(const std::string& s) {
     }
 }
 
-// Clocks in nanoseconds. Both read through the vDSO (no system call, about 20 ns).
-// Monotonic never jumps: use it inside one process. Realtime is what the kernel stamps on
-// received packets (SO_TIMESTAMPNS), so it's the one to compare those stamps against.
+// Clocks in nanoseconds (no system call, about 20 ns).
+// Monotonic never jumps: use it within one process.
+// Realtime matches the kernel's packet timestamps (SO_TIMESTAMPNS).
 inline std::int64_t monotonic_ns() noexcept {
     timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);

@@ -15,10 +15,9 @@ inline std::uint64_t fingerprint_mix(std::uint64_t h, std::uint64_t v) noexcept 
     return z ^ (z >> 31);
 }
 
-// Folds one stock's book into a running fingerprint. Every replay (the engine, the naive
-// version, multicast) uses this, so equal fingerprints mean they built the same books.
-// Levels go in best first on each side, whatever container holds them, so a std::map book
-// and a price-ladder book with the same levels give the same fingerprint.
+// Folds one stock's book into a running fingerprint. Every replay uses this, so equal
+// fingerprints mean equal books. Levels go in best first, so any container with the
+// same levels gives the same fingerprint.
 template <class BookT>
 std::uint64_t fold_book(std::uint64_t h, std::size_t locate, const BookT& b) noexcept {
     auto fold = [&](std::uint32_t price, std::uint64_t qty) {

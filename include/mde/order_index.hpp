@@ -2,10 +2,10 @@
 
 // Order tables: every live order, found by its order reference number (ref).
 //
-//   StdOrderIndex   std::unordered_map. Every order is its own heap node, so each lookup
-//                   follows a pointer to wherever that node was allocated.
-//   FlatOrderIndex  open addressing: orders sit inside one array of slots, so a lookup
-//                   usually reads a single cache line. This is what the engine uses.
+//   StdOrderIndex   std::unordered_map. Each order is a separate heap node, so lookups
+//                   chase pointers.
+//   FlatOrderIndex  open addressing: orders live in one array, so a lookup usually
+//                   reads one cache line. This is what the engine uses.
 //
 // Both have the same interface, so a book can use either one:
 //   find(ref) -> Handle    found(h) -> bool    record(h) -> OrderRecord&
@@ -58,12 +58,12 @@ private:
 };
 
 // Open addressing with linear probing:
-//   - Fibonacci hashing: multiply the ref by 2^64 / golden ratio and keep the top bits. The
-//     feed's refs mostly count up, and this spreads them evenly across the table.
-//   - The capacity is a power of two and doubles before the table gets 70% full, because
-//     probe runs get long past that.
-//   - Deletes shift later entries back into the hole instead of leaving tombstones, so
-//     lookups don't slow down as a day's worth of deletes piles up.
+//   - Fibonacci hashing (multiply by 2^64 / golden ratio, keep the top bits) spreads the
+//     feed's mostly increasing refs evenly.
+//   - Capacity is a power of two and doubles before 70% full, since probe runs get long
+//     after that.
+//   - Deletes shift later entries back instead of leaving tombstones, so lookups stay
+//     fast as deletes pile up.
 class FlatOrderIndex {
 public:
     using Handle = std::size_t;  // slot position
@@ -96,9 +96,9 @@ public:
         return true;
     }
 
-    // Backward-shift delete: walk the run after the hole and move entries back into it. An
-    // entry stays put if its home slot lies between the hole and where it sits now, since
-    // moving it would put it before its home, where lookups never look. Invalidates handles.
+    // Backward-shift delete: move later entries in the run back into the hole, except
+    // ones whose home slot lies between the hole and where they are now (moving those
+    // would put them before their home, where lookups never look). Invalidates handles.
     void erase(Handle hole) {
         std::size_t i = hole;
         for (std::size_t j = (i + 1) & mask_; slots_[j].ref != kEmpty; j = (j + 1) & mask_) {

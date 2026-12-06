@@ -8,12 +8,12 @@
 
 namespace mde {
 
-// Latency samples in nanoseconds, bucketed so recording is a few instructions and memory is
-// fixed (about 36 KB) no matter how many samples: 300M samples can't be kept one by one.
+// Latency histogram in nanoseconds. Recording is a few instructions, and memory stays
+// fixed (about 36 KB) however many samples there are.
 //
-// Values below 256 ns get one bucket each. Above that, every power of two is split into 128
-// buckets, so a reported value is never more than 1/128 (0.8%) above the true one.
-// Percentiles report the top of the bucket they land in, so they never understate latency.
+// Values under 256 ns get exact buckets. Above that, each power of two is split into
+// 128 buckets, so a reported value is at most 0.8% too high. Percentiles report the
+// top of their bucket, so they never understate latency.
 class LatencyHistogram {
 public:
     static constexpr int kSubBits = 7;

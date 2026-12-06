@@ -6,8 +6,8 @@
 
 namespace mde {
 
-// Owns a file descriptor (a socket, in the multicast tools) and closes it when it goes out
-// of scope, so no early return can leak it. Move-only, like std::unique_ptr.
+// Owns a file descriptor and closes it when it goes out of scope. Move-only,
+// like std::unique_ptr.
 class UniqueFd {
 public:
     explicit UniqueFd(int fd) noexcept : fd_(fd) {}

@@ -21,9 +21,9 @@ struct BookErrors {
     [[nodiscard]] std::uint64_t total() const { return unknown_ref + duplicate_ref + overfill + level_mismatch; }
 };
 
-// Every stock's book, plus the table of live orders that ITCH events point at by reference
-// number. The order table and the price levels are template parameters, so each step of the
-// optimization shares every other line of code.
+// Every stock's book, plus the table of live orders looked up by reference number.
+// The order table and price levels are template parameters, so each design in the
+// optimization climb shares the rest of the code.
 template <class Index, class Levels>
 class BasicOrderBookSet {
 public:

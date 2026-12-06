@@ -8,21 +8,20 @@ namespace mde {
 
 inline constexpr std::size_t kCacheLine = 64;
 
-// Lock-free ring buffer for exactly one producer thread and one consumer thread.
+// Lock-free queue for one producer thread and one consumer thread.
 //
-//   - Capacity N is a power of two, so a slot is index & (N - 1), no division.
-//   - head (next slot to read) and tail (next slot to write) only ever grow. Empty is
-//     head == tail, full is tail - head == N. Each index has one writer: the consumer
-//     owns head, the producer owns tail. That's why no lock or compare-and-swap is needed.
-//   - Each side keeps a cached copy of the other side's index and only reads the real one
-//     (a cache miss on a line another core keeps writing) when its copy says full or empty.
-//   - Padded puts the producer's fields and the consumer's fields on separate 64-byte cache
-//     lines. Unpadded packs them onto one line, so every write by one core invalidates the
-//     line the other core is reading (false sharing). Unpadded exists only to measure that.
+//   - N is a power of two, so an index maps to slot index & (N - 1).
+//   - head = next slot to read, tail = next slot to write. Both only count up.
+//     Empty: head == tail. Full: tail - head == N.
+//   - Only the consumer writes head and only the producer writes tail, so no locks.
+//   - Each side caches the other side's index and re-reads the real one only when the
+//     queue looks full or empty. This avoids most cross-core cache misses.
+//   - Padded keeps the producer's and consumer's fields on separate cache lines.
+//     Unpadded puts them on one line (false sharing); it exists only for benchmarks.
 //
-// Memory ordering: the producer writes the slot, then publishes it with a release store of
-// tail. The consumer's acquire load of tail guarantees it sees that slot write before it
-// reads the slot. The same pairing on head tells the producer a slot is free to reuse.
+// Memory ordering: the producer writes a slot, then stores tail with release. The
+// consumer loads tail with acquire, so it is guaranteed to see the slot's data.
+// head works the same way in the other direction.
 template <class T, std::size_t N, bool Padded = true>
 class SpscQueue {
     static_assert(N >= 2 && std::has_single_bit(N), "capacity must be a power of two");
@@ -55,7 +54,7 @@ public:
         return true;
     }
 
-    // Approximate when the other thread is running; exact when it isn't.
+    // Only exact when the other thread is idle.
     [[nodiscard]] std::size_t size() const {
         return producer_.tail.load(std::memory_order_acquire) - consumer_.head.load(std::memory_order_acquire);
     }
